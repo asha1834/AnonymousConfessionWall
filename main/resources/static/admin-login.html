@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+<div class="card" style="max-width:400px; margin:auto;">
+
+<h2>🔐 Admin Login</h2>
+
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+
+  <button class="btn-primary" onclick="login()">Login</button>
+
+</div>
+  
+  <p id="error" style="color:red;"></p>
+</div>
+
+<script>
+function login() {
+	  const username = document.getElementById("username").value;
+	  const password = document.getElementById("password").value;
+
+	  fetch("http://localhost:8080/api/admin/login", {
+	    method: "POST",
+	    headers: { "Content-Type": "application/json" },
+	    body: JSON.stringify({ username, password })
+	  })
+	  .then(res => {
+	    if (!res.ok) throw new Error("Invalid login");
+	    return res.text();
+	  })
+	  .then(token => {
+	    localStorage.setItem("jwt", token);
+	    window.location.href = "admin.html";
+	  })
+	  .catch(() => {
+	    document.getElementById("error").innerText = "❌ Invalid credentials";
+	  });
+	}
+
+</script>
+
+</body>
+</html>

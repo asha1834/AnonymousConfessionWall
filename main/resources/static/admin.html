@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script>
+if (!localStorage.getItem("jwt")) {
+  window.location.href = "admin-login.html";
+}
+</script>
+
+<div class="nav">
+  <a href="index.html">Wall</a>
+  <a href="post.html">Post</a>
+  <a href="admin.html">Admin</a>
+</div>
+
+<div class="container">
+  <h2>🛡️ Admin Moderation</h2>
+  <button class="btn-danger" onclick="logout()">Logout</button>
+
+  <h3 style="margin-top:40px;">📝 Pending Confessions</h3>
+  <div id="pendingConfessions"></div>
+
+  <h3 style="margin-top:40px;">💬 Pending Comments</h3>
+  <div id="pendingComments"></div>
+  
+  <h3 style="margin-top:40px;">✅ Approved Confessions</h3>
+<div id="approvedConfessions"></div>
+  
+</div>
+
+<script>
+const token = localStorage.getItem("jwt");
+
+//🔹 Pending Confessions
+fetch("http://localhost:8080/api/admin/pending", {
+headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+const container = document.getElementById("pendingConfessions");
+
+data.forEach(c => {
+ const div = document.createElement("div");
+ div.className = "card";
+
+ // 🔥 MEDIA LOGIC STARTS HERE
+ let mediaHtml = "";
+
+ if (c.mediaUrl) {
+   if (c.mediaType === "IMAGE") {
+     mediaHtml = `
+       <img src="http://localhost:8080/${c.mediaUrl}"
+            class="admin-media"
+            alt="confession image">
+     `;
+   } else if (c.mediaType === "VIDEO") {
+     mediaHtml = `
+       <video controls class="admin-media">
+         <source src="http://localhost:8080/${c.mediaUrl}">
+       </video>
+     `;
+   }
+ } else {
+   mediaHtml = `<span class="no-media">📄 Text only confession</span>`;
+ }
+
+ // 🧱 CARD CONTENT
+ div.innerHTML = `
+   <p>${c.content}</p>
+   ${mediaHtml}
+   <div class="action-row">
+     <button class="btn-success" onclick="approveConf(${c.id})">Approve</button>
+     <button class="btn-danger" onclick="rejectConf(${c.id})">Reject</button>
+   </div>
+ `;
+
+ container.appendChild(div);
+});
+});
+
+
+//🔹 Approved Confessions (ADMIN VIEW)
+fetch("http://localhost:8080/api/admin/approved", {
+  headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+  const container = document.getElementById("approvedConfessions");
+
+  data.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "card";
+
+    let mediaHtml = "";
+
+    if (c.mediaUrl) {
+      if (c.mediaType === "IMAGE") {
+        mediaHtml = `
+          <img src="http://localhost:8080/${c.mediaUrl}"
+               class="admin-media">
+        `;
+      } else if (c.mediaType === "VIDEO") {
+        mediaHtml = `
+          <video controls class="admin-media">
+            <source src="http://localhost:8080/${c.mediaUrl}">
+          </video>
+        `;
+      }
+    } else {
+      mediaHtml = `<span class="no-media">📄 Text only confession</span>`;
+    }
+
+    div.innerHTML = `
+      <p>${c.content}</p>
+      ${mediaHtml}
+      <button class="btn-danger"
+              onclick="deleteConfession(${c.id})">
+        Delete
+      </button>
+    `;
+
+    container.appendChild(div);
+  });
+});
+
+// 🔹 Pending Comments
+fetch("http://localhost:8080/api/admin/comments/pending", {
+	headers: { "Authorization": "Bearer " + token }
+})
+.then(res => res.json())
+.then(data => {
+  const container = document.getElementById("pendingComments");
+  data.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `
+      <p>${c.content}</p>
+      <button class="btn-success" onclick="approveComment(${c.id})">Approve</button>
+      <button class="btn-danger" onclick="rejectComment(${c.id})">Reject</button>
+    `;
+    container.appendChild(div);
+  });
+});
+
+function approveConf(id) {
+  fetch(`http://localhost:8080/api/admin/approve/${id}`, {
+    method: "PUT",
+    headers: { "Authorization": "Bearer " + token }
+
+  }).then(() => location.reload());
+}
+
+function rejectConf(id) {
+  fetch(`http://localhost:8080/api/admin/reject/${id}`, {
+    method: "DELETE",
+    headers: { "Authorization": "Bearer " + token }
+
+  }).then(() => location.reload());
+}
+
+function approveComment(id) {
+  fetch(`http://localhost:8080/api/admin/comments/approve/${id}`, {
+    method: "PUT",
+    headers: { "Authorization": "Bearer " + token }
+
+  }).then(() => location.reload());
+}
+
+function rejectComment(id) {
+  fetch(`http://localhost:8080/api/admin/comments/reject/${id}`, {
+    method: "DELETE",
+    headers: { "Authorization": "Bearer " + token }
+
+  }).then(() => location.reload());
+}
+
+function logout() {
+  localStorage.removeItem("jwt");
+  window.location.href = "admin-login.html";
+}
+
+function deleteConfession(id) {
+	  if (!confirm("Are you sure you want to remove this confession?")) return;
+
+	  fetch(`http://localhost:8080/api/admin/delete/${id}`, {
+	    method: "DELETE",
+	    headers: { "Authorization": "Bearer " + token }
+	  }).then(() => location.reload());
+	}
+
+
+</script>
+
+</body>
+</html>

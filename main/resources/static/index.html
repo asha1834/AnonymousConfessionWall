@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Confession Wall</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="nav">
+  <a href="index.html">Wall</a>
+  <a href="post.html">Post</a>
+  <a href="admin-login.html">Admin</a>
+</div>
+
+<!-- MAIN -->
+<div class="container">
+  <h1>🧱 Anonymous Confession Wall</h1>
+  <div id="confessionList"></div>
+</div>
+
+<!-- PAGINATION -->
+<div style="text-align:center; margin:30px 0;">
+  <button id="prevBtn" class="btn-primary" onclick="prevPage()">⬅ Prev</button>
+  <span id="pageInfo" style="margin:0 15px; color:#94a3b8;"></span>
+  <button id="nextBtn" class="btn-primary" onclick="nextPage()">Next ➡</button>
+</div>
+
+<script>
+function like(id) {
+  fetch(`http://localhost:8080/api/confessions/${id}/like`, {
+    method: "PUT"
+  }).then(() => loadConfessions(currentPage));
+}
+
+function toggleComments(id) {
+  const section = document.getElementById(`comments-${id}`);
+  section.style.display =
+    section.style.display === "none" ? "block" : "none";
+
+  fetch(`http://localhost:8080/api/confessions/${id}/comments`)
+    .then(res => res.json())
+    .then(comments => {
+      const list = document.getElementById(`commentList-${id}`);
+      list.innerHTML = "";
+
+      if (comments.length === 0) {
+        list.innerHTML = "<small style='color:#94a3b8'>No comments yet</small>";
+        return;
+      }
+
+      comments.forEach(c => {
+        const p = document.createElement("p");
+        p.innerText = "💬 " + c.content;
+        list.appendChild(p);
+      });
+    });
+}
+
+function addComment(id) {
+  const input = document.getElementById(`commentInput-${id}`);
+  const msg = document.getElementById(`msg-${id}`);
+
+  fetch(`http://localhost:8080/api/confessions/${id}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content: input.value })
+  }).then(() => {
+    input.value = "";
+    msg.innerText = "⏳ Comment submitted for approval";
+  });
+}
+
+let currentPage = 0;
+const pageSize = 5;
+
+function loadConfessions(page) {
+  fetch(`http://localhost:8080/api/confessions?page=${page}&size=${pageSize}`)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById("confessionList");
+      container.innerHTML = "";
+
+      data.content.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "card";
+
+        /* TEXT */
+        div.innerHTML = `
+          <p class="confession-text">${c.content}</p>
+          <small class="category">#${c.category}</small>
+        `;
+
+        /* IMAGE */
+        if (c.mediaType === "IMAGE") {
+          div.innerHTML += `
+            <div class="media-wrapper">
+        	  <img 
+        	  src="http://localhost:8080/${c.mediaUrl}" 
+        	  class="post-media" 
+        	  alt="confession image">
+
+            </div>
+          `;
+        }
+
+        /* VIDEO */
+        if (c.mediaType === "VIDEO") {
+          div.innerHTML += `
+            <div class="media-wrapper">
+              <video controls class="post-media">
+                <source src="http://localhost:8080/${c.mediaUrl}">
+              </video>
+            </div>
+          `;
+        }
+
+        /* ACTIONS */
+        div.innerHTML += `
+          <div class="actions">
+            ❤️ ${c.likes}
+            <button class="btn-primary" onclick="like(${c.id})">Like</button>
+            <button class="btn-primary" onclick="toggleComments(${c.id})">💬 Comments</button>
+          </div>
+
+          <div id="comments-${c.id}" class="comments" style="display:none;">
+            <div id="commentList-${c.id}"></div>
+            <textarea id="commentInput-${c.id}" placeholder="Write a comment..."></textarea>
+            <button class="btn-success" onclick="addComment(${c.id})">Post Comment</button>
+            <p id="msg-${c.id}" class="comment-msg"></p>
+          </div>
+        `;
+
+        container.appendChild(div);
+      });
+
+      document.getElementById("pageInfo").innerText =
+        `Page ${data.number + 1} of ${data.totalPages}`;
+
+      document.getElementById("prevBtn").disabled = data.first;
+      document.getElementById("nextBtn").disabled = data.last;
+
+      currentPage = data.number;
+    });
+}
+
+function nextPage() {
+  loadConfessions(currentPage + 1);
+}
+
+function prevPage() {
+  loadConfessions(currentPage - 1);
+}
+
+loadConfessions(0);
+</script>
+
+</body>
+</html>

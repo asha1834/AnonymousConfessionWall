@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Post Confession</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module"
+  src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js">
+</script>
+  
+</head>
+<body>
+
+<div class="nav">
+  <a href="index.html">Wall</a>
+  <a href="post.html">Post</a>
+  <a href="admin-login.html">Admin</a>
+</div>
+
+<div class="card">
+  <h2>📝 Share Your Confession</h2>
+   <form id="confessionForm">
+   
+    <textarea id="content" rows="5" placeholder="Write your confession..."></textarea>
+    
+   <div class="emoji-bar">
+  <button type="button" onclick="toggleEmojis()">😊 Emojis</button>
+  <div id="emojiPicker" class="emoji-picker" style="display:none;"></div>
+</div>
+
+    
+
+  <select id="category">
+    <option>Greeting</option>
+    <option>Love</option>
+    <option>Random Thoughts</option>
+    <option>Family</option>
+    <option>Mental Health</option>
+    <option>Funny</option>
+    <option>Secret</option>
+    <option>Motivation</option>
+    <option>Wishes</option>
+    <option>Intrusive Thoughts</option>
+    <option>Informative</option>     
+  </select>
+
+  <div class="file-upload">
+  <input type="file" id="mediaFile" accept="image/*,video/*" hidden>
+  <label for="mediaFile" class="file-btn">📁 Upload Image / Video</label>
+  <span id="fileName" class="file-name">No file chosen</span>
+</div>
+
+  <button class="btn-primary" onclick="submitConfession()">Submit</button>
+  
+  <p id="msg"></p>
+   </form>
+ 
+  
+</div>
+
+<script>
+
+/* =====================
+   CONFESSION SUBMIT
+===================== */
+function submitConfession() {
+
+  const content = document.getElementById("content").value.trim();
+  const category = document.getElementById("category").value;
+  const msg = document.getElementById("msg");
+
+  if (content === "") {
+    msg.innerText = "❌ Confession cannot be empty";
+    return;
+  }
+
+  const confession = {
+    content: content,
+    category: category
+  };
+
+  const formData = new FormData();
+
+  // attach confession JSON
+  formData.append(
+    "confession",
+    new Blob([JSON.stringify(confession)], { type: "application/json" })
+  );
+
+  // attach file if exists
+  const fileInput = document.getElementById("mediaFile");
+  if (fileInput.files.length > 0) {
+    formData.append("file", fileInput.files[0]);
+  }
+
+  fetch("http://localhost:8080/api/confessions/confess", {
+    method: "POST",
+    body: formData
+  })
+  .then(response => {
+    if (!response.ok) {
+      throw new Error("Failed to submit confession");
+    }
+    return response.json();
+  })
+  .then(() => {
+    msg.innerText = "✅ Confession submitted for approval";
+    document.getElementById("content").value = "";
+    document.getElementById("mediaFile").value = "";
+    document.getElementById("fileName").innerText = "No file chosen";
+  })
+  .catch(() => {
+    msg.innerText = "❌ Something went wrong. Try again.";
+  });
+}
+
+/* =====================
+   FILE NAME DISPLAY
+===================== */
+document.getElementById("mediaFile").addEventListener("change", function () {
+  const fileNameSpan = document.getElementById("fileName");
+
+  if (this.files.length > 0) {
+    fileNameSpan.innerText = this.files[0].name;
+  } else {
+    fileNameSpan.innerText = "No file chosen";
+  }
+});
+
+/* =====================
+   EMOJI PICKER
+===================== */
+const emojis = [
+  "😀","😁","😂","🤣","🥲","😭","😤","😡","😌","😔","🥺",
+  "😍","😘","😚","🤍","❤️","💔","💕","💞","🔥","✨","🌈",
+  "🙏","🤞","🫂","💀","👀","🙃","😶‍🌫️","😎","🤯",
+  "🎉","🎈","🌸","🌻","🍃","🌙","⭐","☀️",
+  "💭","🧠","🫶","🪄"
+];
+
+const picker = document.getElementById("emojiPicker");
+const emojiBtn = document.querySelector(".emoji-bar button");
+
+// build emojis dynamically
+emojis.forEach(e => {
+  const span = document.createElement("span");
+  span.innerText = e;
+  span.onclick = () => addEmoji(e);
+  picker.appendChild(span);
+});
+
+function toggleEmojis() {
+  picker.style.display =
+    picker.style.display === "none" ? "flex" : "none";
+}
+
+function addEmoji(emoji) {
+  const textarea = document.getElementById("content");
+  textarea.value += emoji;
+  textarea.focus();
+}
+
+// close emoji picker when clicking outside
+document.addEventListener("click", function (event) {
+  const isClickInside =
+    picker.contains(event.target) ||
+    emojiBtn.contains(event.target);
+
+  if (!isClickInside) {
+    picker.style.display = "none";
+  }
+});
+</script>
+
+
+
+</body>
+</html>
